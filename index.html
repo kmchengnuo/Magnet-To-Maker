@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnet Maker - 磁力链接生成器</title>
+    <!-- 浏览器 Tab Logo (Favicon) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M30 20V60C30 72.0457 39.9543 82 52 82H54C66.0457 82 76 72.0457 76 60V20' stroke='%23EF4444' stroke-width='12' stroke-linecap='round' fill='none'/%3E%3Cpath d='M30 20C30 14.4772 26.0899 10 22 10C17.9101 10 14 14.4772 14 20V60' stroke='white' stroke-width='12' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', 'Helvetica Neue', sans-serif;
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+
+        /* Glassmorphism */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Dashed border for drop zone */
+        .drop-zone {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23475569FF' stroke-width='2' stroke-dasharray='12%2c 12' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .drop-zone.drag-over {
+            background-color: rgba(59, 130, 246, 0.1);
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%233B82F6FF' stroke-width='3' stroke-dasharray='12%2c 12' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+            transform: scale(1.01);
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Animated Background Blobs */
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 md:p-8 relative">
+
+    <!-- Background Effects -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="blob bg-blue-600 w-96 h-96 top-0 left-1/4 mix-blend-screen animate-pulse"></div>
+        <div class="blob bg-purple-600 w-96 h-96 top-1/3 right-1/4 mix-blend-screen animate-pulse" style="animation-delay: 2s;"></div>
+        <div class="blob bg-pink-600 w-80 h-80 bottom-0 left-1/3 mix-blend-screen animate-pulse" style="animation-delay: 4s;"></div>
+    </div>
+
+    <main class="w-full max-w-3xl flex flex-col gap-8 z-10">
+        
+        <!-- Header -->
+        <header class="text-center space-y-4">
+            <div class="inline-flex items-center justify-center p-4 rounded-2xl glass-panel mb-4 mx-auto">
+                <!-- Logo SVG -->
+                <svg class="w-12 h-12" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path class="transition-transform duration-300" d="M30 20V60C30 72.0457 39.9543 82 52 82H54C66.0457 82 76 72.0457 76 60V20" stroke="#EF4444" stroke-width="12" stroke-linecap="round" fill="none"/>
+                    <path d="M30 20C30 14.4772 26.0899 10 22 10C17.9101 10 14 14.4772 14 20V60" stroke="white" stroke-width="12" stroke-linecap="round" fill="none"/>
+                    <path d="M76 20C76 14.4772 72.0899 10 68 10C63.9101 10 60 14.4772 60 20V60" stroke="white" stroke-width="12" stroke-linecap="round" fill="none"/>
+                </svg>
+                <div class="ml-4 text-left">
+                    <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">
+                        Magnet Maker
+                    </h1>
+                    <p class="text-xs text-slate-400 tracking-wider uppercase">Torrent to Magnet</p>
+                </div>
+            </div>
+            <p class="text-slate-300 max-w-xl mx-auto leading-relaxed">
+                纯本地安全解析，将 <code class="bg-slate-800 px-1 py-0.5 rounded text-blue-300 text-xs">.torrent</code> 文件转换为磁力链接。文件不会被上传。
+            </p>
+        </header>
+
+        <!-- Upload Area -->
+        <div id="drop-zone" class="drop-zone rounded-2xl p-8 md:p-12 text-center cursor-pointer group relative select-none">
+            <input type="file" id="file-input" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" accept=".torrent">
+            
+            <div class="relative z-10 pointer-events-none flex flex-col items-center gap-4">
+                <div class="p-4 bg-slate-800/50 rounded-full border border-slate-700 group-hover:border-blue-500 group-hover:bg-slate-800 transition-all">
+                    <svg class="w-8 h-8 text-slate-300 group-hover:text-blue-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-lg font-semibold text-white mb-1">点击或拖拽上传</p>
+                    <p class="text-sm text-slate-400">支持 .torrent 格式，100% 浏览器本地解析</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loader" class="hidden flex-col items-center justify-center py-12">
+            <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p class="text-slate-300 animate-pulse">正在解析种子元数据...</p>
+        </div>
+
+        <!-- Result Container -->
+        <div id="result-container" class="hidden flex-col gap-6 fade-in-up">
+            
+            <!-- Magnet Link Card -->
+            <div class="glass-panel rounded-xl p-1 shadow-2xl">
+                <div class="bg-slate-900/60 rounded-lg p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center gap-3">
+                    <div class="flex-1 w-full min-w-0">
+                        <label class="block text-xs font-medium text-blue-400 uppercase tracking-wider mb-1.5">磁力链接</label>
+                        <input type="text" id="magnet-link" readonly class="w-full bg-transparent text-slate-200 font-mono text-xs md:text-sm break-all outline-none border-b border-slate-700 pb-1.5 focus:border-blue-500 transition-colors" value="">
+                    </div>
+                    <button id="copy-btn" class="shrink-0 w-full md:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium transition-all shadow-lg shadow-blue-900/50 active:scale-95 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        复制链接
+                    </button>
+                </div>
+            </div>
+
+            <!-- Metadata Grid -->
+            <div class="glass-panel rounded-xl p-6 space-y-5">
+                <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    种子详情
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5 text-sm">
+                    <div class="md:col-span-2">
+                        <span class="text-xs text-slate-500 block mb-1">文件名称</span>
+                        <div id="meta-name" class="text-slate-200 font-medium break-words">...</div>
+                    </div>
+                    
+                    <div>
+                        <span class="text-xs text-slate-500 block mb-1">Info Hash</span>
+                        <div id="meta-hash" class="text-slate-300 font-mono break-all">...</div>
+                    </div>
+
+                    <div class="flex gap-6">
+                        <div>
+                            <span class="text-xs text-slate-500 block mb-1">总大小</span>
+                            <div id="meta-size" class="text-slate-300 font-mono">...</div>
+                        </div>
+                        <div>
+                            <span class="text-xs text-slate-500 block mb-1">文件数</span>
+                            <div id="meta-files" class="text-slate-300 font-mono">...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-msg" class="hidden glass-panel bg-red-900/20 border-red-500/30 px-5 py-4 rounded-xl text-sm flex items-start gap-3 text-red-200">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <div>
+                <strong class="block mb-1">解析出错</strong>
+                <span id="error-text" class="opacity-90">请检查文件格式是否正确。</span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-12 mb-6 text-center w-full text-slate-600 text-xs z-10">
+        <p>Cloudflare Pages &bull; Client-side Only &bull; Zero Upload</p>
+    </footer>
+
+    <!-- Pure Implementation Logic (No External Dependencies) -->
+    <script>
+        // ==========================================
+        // Internal Bencode & Magnet Logic (Browser Native)
+        // ==========================================
+        
+        class BencodeDecoder {
+            constructor(data) {
+                this.data = new Uint8Array(data);
+                this.pos = 0;
+            }
+
+            decode() {
+                const char = this.data[this.pos];
+                if (char === 0x69) { // 'i'
+                    return this.decodeInteger();
+                } else if (char === 0x6c) { // 'l'
+                    return this.decodeList();
+                } else if (char === 0x64) { // 'd'
+                    return this.decodeDictionary();
+                } else if (this.isDigit(char)) {
+                    return this.decodeString();
+                }
+                throw new Error(`Invalid bencode character at position ${this.pos}: ${char}`);
+            }
+
+            isDigit(byte) {
+                return byte >= 0x30 && byte <= 0x39;
+            }
+
+            decodeString() {
+                let lenStr = '';
+                while (this.data[this.pos] !== 0x3A) { // ':'
+                    lenStr += String.fromCharCode(this.data[this.pos]);
+                    this.pos++;
+                    if (this.pos >= this.data.length) throw new Error("Unexpected end of data while parsing string length");
+                }
+                this.pos++; // skip ':'
+                const len = parseInt(lenStr, 10);
+                const str = this.data.slice(this.pos, this.pos + len);
+                this.pos += len;
+                // Return string if valid UTF-8, otherwise return Uint8Array (for pieces hash)
+                try {
+                    return new TextDecoder('utf-8', { fatal: true }).decode(str);
+                } catch (e) {
+                    return str;
+                }
+            }
+
+            decodeInteger() {
+                this.pos++; // skip 'i'
+                let numStr = '';
+                while (this.data[this.pos] !== 0x65) { // 'e'
+                    numStr += String.fromCharCode(this.data[this.pos]);
+                    this.pos++;
+                }
+                this.pos++; // skip 'e'
+                return parseInt(numStr, 10);
+            }
+
+            decodeList() {
+                this.pos++; // skip 'l'
+                const list = [];
+                while (this.data[this.pos] !== 0x65) { // 'e'
+                    list.push(this.decode());
+                }
+                this.pos++; // skip 'e'
+                return list;
+            }
+
+            decodeDictionary() {
+                this.pos++; // skip 'd'
+                const dict = {};
+                while (this.data[this.pos] !== 0x65) { // 'e'
+                    const key = this.decode();
+                    const value = this.decode();
+                    if (typeof key === 'string') {
+                        dict[key] = value;
+                    }
+                }
+                this.pos++; // skip 'e'
+                return dict;
+            }
+        }
+
+        async function getInfoHash(data) {
+            // Find 'info' key and its value in bencode
+            // We need to hash the raw bencoded bytes of the 'info' dictionary
+            // This is a bit tricky with our decoder, so we use a regex approach to find offsets
+            // or simply re-encode the 'info' object. 
+            // Better approach for reliability: find the raw byte position.
+            
+            const str = new TextDecoder('ascii').decode(data);
+            const infoIndex = str.indexOf('4:info');
+            
+            if (infoIndex === -1) throw new Error("Invalid torrent file: missing 'info' key");
+
+            const infoStart = infoIndex + 6; // length of "4:info"
+            
+            // We need the end of the info dictionary. We can use a simple stack counter on the raw bytes
+            let depth = 0;
+            let i = infoStart;
+            while (i < data.length) {
+                const char = data[i];
+                if (char === 0x64 || char === 0x6C) { // 'd' or 'l'
+                    depth++;
+                    i++;
+                } else if (char === 0x69) { // 'i'
+                    while (i < data.length && data[i] !== 0x65) i++;
+                    i++;
+                } else if (char >= 0x30 && char <= 0x39) { // number (string length)
+                    let lenStr = '';
+                    while (data[i] !== 0x3A) { lenStr += String.fromCharCode(data[i]); i++; }
+                    i++; // skip ':'
+                    const len = parseInt(lenStr, 10);
+                    i += len;
+                } else if (char === 0x65) { // 'e'
+                    i++;
+                    if (depth === 1) break; // End of our target dictionary
+                    depth--;
+                } else {
+                    throw new Error("Malformed bencode while searching info end");
+                }
+            }
+            
+            const infoData = data.slice(infoStart, i);
+            const hashBuffer = await crypto.subtle.digest('SHA-1', infoData);
+            return Array.from(new Uint8Array(hashBuffer));
+        }
+
+        async function processTorrent(data) {
+            const decoder = new BencodeDecoder(data);
+            const torrent = decoder.decode();
+
+            if (typeof torrent !== 'object' || torrent === null) {
+                throw new Error('Invalid torrent data');
+            }
+
+            const infoHashArray = await getInfoHash(data);
+            const infoHashHex = infoHashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+            const infoHashUri = infoHashArray.map(b => '%' + b.toString(16).padStart(2, '0')).join('');
+
+            // Build Magnet URI
+            const params = new URLSearchParams();
+            params.append('xt', `urn:btih:${infoHashHex}`);
+            
+            if (torrent.announce) {
+                if (Array.isArray(torrent.announce)) {
+                    torrent.announce.forEach(url => {
+                        if (typeof url === 'string') params.append('tr', url);
+                    });
+                } else if (typeof torrent.announce === 'string') {
+                    params.append('tr', torrent.announce);
+                }
+            }
+
+            const info = torrent.info || {};
+            let name = info.name || 'Unknown';
+            if (name instanceof Uint8Array) name = new TextDecoder().decode(name); // handle byte arrays for names if necessary
+
+            params.append('dn', name);
+            
+            const magnetUri = `magnet:?${params.toString()}`;
+
+            // Calculate file size
+            let length = 0;
+            if (info.files && Array.isArray(info.files)) {
+                info.files.forEach(f => {
+                    length += (f.length || 0);
+                });
+            } else if (info.length) {
+                length = info.length;
+            }
+
+            return {
+                name: name,
+                infoHash: infoHashHex,
+                magnetURI: magnetUri,
+                length: length,
+                files: info.files ? info.files.length : 1,
+                announce: torrent.announce || []
+            };
+        }
+
+        // ==========================================
+        // UI Logic
+        // ==========================================
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const loader = document.getElementById('loader');
+        const resultContainer = document.getElementById('result-container');
+        const errorMsg = document.getElementById('error-msg');
+        const magnetLinkInput = document.getElementById('magnet-link');
+        const metaName = document.getElementById('meta-name');
+        const metaHash = document.getElementById('meta-hash');
+        const metaSize = document.getElementById('meta-size');
+        const metaFiles = document.getElementById('meta-files');
+        
+        // Prevent default behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            document.body.addEventListener(eventName, e => { e.preventDefault(); e.stopPropagation(); }, false);
+        });
+
+        // Drag highlight effects
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-over'), false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-over'), false);
+        });
+
+        // File handling
+        dropZone.addEventListener('drop', handleDrop, false);
+        fileInput.addEventListener('change', e => handleFiles(e.target.files), false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            if (dt && dt.files) handleFiles(dt.files);
+        }
+
+        function handleFiles(files) {
+            resultContainer.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+            
+            if (files.length > 0) {
+                const file = files[0];
+                // Allow file processing even if not ending in .torrent for testing, but warn via UI usually not needed if user drags here
+                processFile(file);
+            }
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (!+bytes) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        async function processFile(file) {
+            loader.classList.remove('hidden');
+            loader.classList.add('flex');
+            resultContainer.classList.add('hidden');
+
+            try {
+                const buffer = await file.arrayBuffer();
+                const data = new Uint8Array(buffer);
+                
+                const result = await processTorrent(data);
+
+                // UI Update
+                magnetLinkInput.value = result.magnetURI;
+                metaName.textContent = result.name;
+                metaHash.textContent = result.infoHash;
+                metaSize.textContent = formatBytes(result.length);
+                metaFiles.textContent = result.files;
+
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+                resultContainer.classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+                showError(err.message || '解析失败：文件格式可能损坏或不完整');
+            }
+        }
+
+        function showError(msg) {
+            errorMsg.classList.remove('hidden');
+            document.getElementById('error-text').textContent = msg;
+        }
+
+        // Copy Button
+        const copyBtn = document.getElementById('copy-btn');
+        copyBtn.addEventListener('click', () => {
+            const input = document.getElementById('magnet-link');
+            if (!input.value) return;
+
+            navigator.clipboard.writeText(input.value).then(() => {
+                const originalHTML = copyBtn.innerHTML;
+                copyBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>已复制`;
+                copyBtn.classList.replace('bg-blue-600', 'bg-green-600');
+                copyBtn.classList.replace('hover:bg-blue-500', 'hover:bg-green-500');
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = originalHTML;
+                    copyBtn.classList.replace('bg-green-600', 'bg-blue-600');
+                    copyBtn.classList.replace('hover:bg-green-500', 'hover:bg-blue-500');
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
